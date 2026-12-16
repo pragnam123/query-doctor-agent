@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['z-ai/glm-5.3:free', 'nvidia/nemotron-3-ultra-550b-a55b:free']
+        model: ['nvidia/nemotron-3-ultra-550b-a55b:free']
     env:
       LLM_MODEL: ${{ matrix.model }}
       LLM_REQUESTS_PER_MINUTE: 3  # stays under the free limit of 200 requests an hour

@@ -30,9 +30,9 @@ Five key design choices made in `query-doctor-agent` and their trade-offs.
 
 ## 4. `LLMProvider` Interface with `FakeLLMProvider` and `OpenLLMProvider`
 
-- **Choice**: Defined a minimal `LLMProvider` ABC with `FakeLLMProvider` (AST + `EXPLAIN` heuristic planner) and `OpenLLMProvider` (any OpenAI-compatible API, default `gpt-oss-120b` on a keyless free tier).
+- **Choice**: Defined a minimal `LLMProvider` ABC with `FakeLLMProvider` (AST + `EXPLAIN` heuristic planner) and `OpenLLMProvider` (any OpenAI-compatible API, default Nemotron 3 Ultra on a keyless free tier, with ordered fallback models).
 - **Why**: Lets CI, security tests, Playwright axe tests, and offline demos run deterministically with zero API keys or rate-limit flakes, while anyone can run a real open-weight model without signing up.
-- **Trade-off**: `FakeLLMProvider` is a deterministic baseline and cannot reason about complex nested SQL the way a real frontier LLM can, so real-model evaluation still matters. The keyless tier is slow (2 requests a minute), so calls are paced in `open_llm.py`.
+- **Trade-off**: `FakeLLMProvider` is a deterministic baseline and cannot reason about complex nested SQL the way a real frontier LLM can, so real-model evaluation still matters. Free models get overloaded, so `open_llm.py` paces calls, retries, then switches model. A run can therefore mix models; evaluations turn fallback off so that a score belongs to one model.
 
 ---
 

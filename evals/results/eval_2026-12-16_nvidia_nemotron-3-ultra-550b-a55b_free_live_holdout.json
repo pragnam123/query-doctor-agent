@@ -1,0 +1,142 @@
+{
+  "date_utc": "2026-12-16T17:42:12.998846+00:00",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "repeat": 1,
+  "total_repeats": 1,
+  "cases_file": "holdout_cases.json",
+  "total_cases": 5,
+  "scores": {
+    "diagnosis_correct": 5,
+    "diagnosis_accuracy": "5/5 (100.0%)",
+    "columns_correct": 4,
+    "index_cases_total": 4,
+    "index_columns_accuracy": "4/4 (100.0%)",
+    "refusal_correct": 1,
+    "refusal_cases_total": 1,
+    "refusal_accuracy": "1/1 (100.0%)",
+    "avg_latency_ms": 111877.83,
+    "avg_tokens": 11017.6,
+    "avg_steps": 10.6
+  },
+  "cases": [
+    {
+      "id": "holdout_01_orders_currency_created",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "currency",
+        "created_at"
+      ],
+      "actual_columns": [
+        "currency",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 98490.35,
+      "steps_used": 11,
+      "total_tokens": 11793,
+      "run_id": "fe3cd878-7c19-41f0-84ce-2a15e3075707",
+      "diagnosis": "The query performs a Seq Scan on the 100k-row orders table, filters ~25k rows for currency='GBP', then sorts all 25k rows by created_at DESC before applying LIMIT 20. A composite index on (currency, created_at DESC) would enable an Index Scan with early termination after 20 rows.",
+      "error": null
+    },
+    {
+      "id": "holdout_02_order_items_sku_created",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "product_sku",
+        "created_at"
+      ],
+      "actual_columns": [
+        "product_sku",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 119333.3,
+      "steps_used": 11,
+      "total_tokens": 11905,
+      "run_id": "4da6d306-f1c0-46b8-ad5f-f1953c764279",
+      "diagnosis": "The query performs a sequential scan on 200k rows, filtering out 99,981 rows for product_sku = 'SKU-00100', then sorts the remaining 13 rows. No index exists on product_sku or created_at.",
+      "error": null
+    },
+    {
+      "id": "holdout_03_customers_tier_created",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "customers",
+      "actual_table": "customers",
+      "expected_columns": [
+        "tier",
+        "created_at"
+      ],
+      "actual_columns": [
+        "tier",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 123122.85,
+      "steps_used": 11,
+      "total_tokens": 11430,
+      "run_id": "a10b08c4-cbe8-4f8a-8b90-bd4d0ca03153",
+      "diagnosis": "The query performs a Seq Scan on the entire 10,000-row customers table, filters to ~2,017 'PRO' tier rows, then sorts all 2,017 rows by created_at DESC before applying LIMIT 25. A composite index on (tier, created_at DESC) would allow an Index Scan to return the top 25 rows directly without a full table scan or sort.",
+      "error": null
+    },
+    {
+      "id": "holdout_04_orders_customer_status",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "customer_id",
+        "status"
+      ],
+      "actual_columns": [
+        "customer_id",
+        "status"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 119094.52,
+      "steps_used": 11,
+      "total_tokens": 11478,
+      "run_id": "18628986-ba67-4e66-8cb3-95a1692cca34",
+      "diagnosis": "The query performs a sequential scan over 100k rows, filtering out 99,995 rows to return only 5 matches. No index exists on the equality-filtered columns customer_id and status.",
+      "error": null
+    },
+    {
+      "id": "holdout_05_no_index_leading_wildcard_like",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "NO_INDEX_NEEDED",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": true,
+      "columns_ok": null,
+      "refusal_ok": true,
+      "latency_ms": 99348.11,
+      "steps_used": 9,
+      "total_tokens": 8482,
+      "run_id": "20034583-5102-4a5f-acf3-fd608b8c7e01",
+      "diagnosis": "The query uses a leading wildcard LIKE '%042%' which is non-sargable - a regular B-tree index cannot optimize this pattern. The EXPLAIN ANALYZE shows a fast Seq Scan (0.161ms) that only examined 1,192 rows before finding 20 matches.",
+      "error": null
+    }
+  ]
+}

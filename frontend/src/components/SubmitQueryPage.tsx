@@ -90,7 +90,7 @@ export function SubmitQueryPage({ onRunCompleted }: Props) {
 
         <p className="help-text" role="status">
           {submitting
-            ? 'The agent is working. With the free no-key model this can take a few minutes.'
+            ? 'The agent is working. With a free no-key model this takes about a minute, or longer when it is busy.'
             : ''}
         </p>
 

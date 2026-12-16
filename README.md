@@ -46,13 +46,15 @@ flowchart LR
 
 ## Screenshots (Live Docker Compose Run)
 
+Taken by [live_demo.mjs](frontend/scripts/live_demo.mjs) on GitHub Actions with the free Nemotron model making the decisions.
+
 ### 1. Submit Slow Query
 ![Submit Slow Query UI](docs/screenshots/01_submit_query.png)
 
 ### 2. Agent Execution Steps & Structured Proposal Review
 ![Agent Steps and Proposal Review](docs/screenshots/02_proposal_review.png)
 
-### 3. Before / After Verification (`24.54 ms -> 0.15 ms`, `160.4x faster`)
+### 3. Before / After Verification (`7.37 ms -> 0.09 ms`, `81.0x faster`)
 ![Before and After Verification](docs/screenshots/03_before_after.png)
 
 ### 4. Run History
@@ -67,16 +69,30 @@ Saved raw results: [evals/results/eval_2026-12-16_fake-deterministic-v1.json](ev
 
 These runs use deterministic `FakeLLMProvider` (`fake-deterministic-v1`) to verify the full tool-calling, `EXPLAIN`, schema validation, refusal, and scoring pipeline offline:
 
+These scores show that the plumbing works. They say nothing about model quality.
+
 - **15-Case Suite (`cases.json`, 2026-12-16)**: Diagnosis `15/15 (100.0%)`, Index Columns `12/12 (100.0%)`, Refusal `3/3 (100.0%)`
 - **5-Case Holdout Suite (`holdout_cases.json`, 2026-12-16)**: Diagnosis `5/5 (100.0%)`, Index Columns `4/4 (100.0%)`, Refusal `1/1 (100.0%)`, avg latency `407.9 ms`, avg tokens `1146.0`, avg steps `9.6`
 
-### Model Evaluation (`gpt-oss-120b`, free open-weight model)
-> **Not yet run.** The real model has not been evaluated yet, so there is no accuracy figure for it. With `LLM_PROVIDER=open` and the stack running:
-> ```bash
-> python evals/run_evals.py --tag open_model
-> python evals/run_evals.py --cases holdout_cases.json --tag open_holdout
-> ```
-> Without a key the provider is paced at 2 model calls a minute, so the 15 cases can take an hour or more.
+### Model Evaluation (`nemotron-3-ultra-550b-a55b`, free open model, no key)
+Run on GitHub Actions on 2026-12-16 against the live free endpoint. An unanswered case counts as wrong.
+
+| Suite | Score | Index columns | Refusals | No answer (HTTP 429) |
+|---|---|---|---|---|
+| Holdout, 5 cases | 5/5 | 4/4 | 1/1 | 0 |
+| Main, 15 cases | 10/15 | 10/12 | 0/3 | 4 |
+| **Total, 20 cases** | **15/20** | **14/16** | **1/4** | **4** |
+
+- **Where the 5 points went**: the free endpoint stopped answering for the last 4 main cases (12 to 15). Of the 16 cases the model did answer, 15 matched the expected result.
+- **The one mismatch, case 3**: the expected answer was an index on `payment_method`. The model declined, because a quarter of the rows match and `LIMIT 20` ends the scan after 61 rows (0.03 ms). The model's reasoning holds and the expected answer looks wrong. The case and the score are left as they were, so the test is not edited to fit the result.
+- **Cases 13 to 15** were answered correctly in a separate 7-case run the same day (7/7). Case 12 has no result from this model.
+- **Scope**: one run on 20 hand-written queries over a synthetic schema. This is a smoke test, not a benchmark.
+
+Raw results: [main](evals/results/eval_2026-12-16_nvidia_nemotron-3-ultra-550b-a55b_free_live.json), [holdout](evals/results/eval_2026-12-16_nvidia_nemotron-3-ultra-550b-a55b_free_live_holdout.json), [7-case run](evals/results/eval_2026-12-16_nvidia_nemotron-3-ultra-550b-a55b_free_live_subset.json). To repeat it, start the **Live model test** workflow from the Actions tab, or run:
+```bash
+LLM_PROVIDER=open LLM_REQUESTS_PER_MINUTE=3 python evals/run_evals.py --cases holdout_cases.json --tag holdout
+LLM_PROVIDER=open LLM_REQUESTS_PER_MINUTE=3 python evals/run_evals.py
+```
 
 ---
 
@@ -101,6 +117,14 @@ These runs use deterministic `FakeLLMProvider` (`fake-deterministic-v1`) to veri
    - **Observed output**: 12 known CVEs reported in `pip 25.0.1` inside `python:3.12-slim` (0 in application packages).
    - **Fix**: Added `pip install --no-cache-dir --upgrade pip` in `backend/Dockerfile` (`pip 26.3.1` -> `No known vulnerabilities found`).
 
+5. **The first free endpoint allowed one request a year**:
+   - **Observed error** (first live run on GitHub Actions): every call returned `HTTP 429`. The headers said `x-ratelimit-limit-year: 1` and `retry-after: 1321667` (about 15 days), although the documentation promised 2 requests a minute. The app kept retrying for 5 minutes.
+   - **Fix**: Moved to another keyless provider. The client now fails at once when a limit resets too far in the future to wait for.
+
+6. **A single free model was not dependable**:
+   - **Observed error** (third live run): GLM-5.3 answered one run in 30 seconds, then refused the very first call of the next one with `HTTP 429`.
+   - **Fix**: Added ordered fallback models. In the next live run GLM-5.3 was still overloaded, and Nemotron took over and finished the investigation.
+
 ---
 
 ## How to Run
@@ -109,10 +133,11 @@ These runs use deterministic `FakeLLMProvider` (`fake-deterministic-v1`) to veri
 ```bash
 cp .env.example .env
 ```
-- **No API key is needed.** The default, `LLM_PROVIDER=open`, calls the open-weight `gpt-oss-120b` model through OVHcloud AI Endpoints' anonymous free tier (2 requests a minute per IP and model). One investigation takes a few minutes.
-- For faster runs, add your own free [Groq key](https://console.groq.com/keys) using the commented block in `.env.example`. Any OpenAI-compatible endpoint with tool calling works.
+- **No API key is needed.** The default, `LLM_PROVIDER=open`, calls NVIDIA's open Nemotron 3 Ultra through [Kilo Gateway](https://kilo.ai/docs/gateway/authentication), which allows 200 free-model requests an hour per IP without an account. One investigation takes about a minute.
+- If that model is overloaded, the app switches to GLM-5.3 and then to any available free model (`LLM_FALLBACK_MODELS`). Each run records the model that finished it.
+- To use your own account instead, add your own free [Groq key](https://console.groq.com/keys) using the commented block in `.env.example`. Any OpenAI-compatible endpoint with tool calling works.
 - Use `LLM_PROVIDER=fake` for offline testing.
-- The submitted SQL, schema details and query plans are sent to the model provider, so use only the sandbox data.
+- The submitted SQL, schema details and query plans are sent to the model provider, so use only the sandbox data. NVIDIA logs requests to its free endpoint.
 
 ### 2. Start the Full Stack with Docker Compose
 ```bash
@@ -173,8 +198,8 @@ Example Claude Desktop / MCP client config:
 
 ## Limitations
 
-- **No real-model eval results yet**: the saved 15-case results come from `FakeLLMProvider`. They test the pipeline, not how well a model diagnoses queries.
-- **Free-tier speed**: keyless access is slow and its limits can change. Runs are synchronous, so the page waits until the agent finishes.
+- **Small evaluation**: 20 queries, one run, and 4 of them unanswered because of the free tier.
+- **Free-tier reliability**: free models get overloaded, and their limits can change without notice. Runs are synchronous, so the page waits until the agent finishes.
 - **`FakeLLM` query scope**: `FakeLLMProvider` handles single-block `SELECT`, `WHERE`, `JOIN`, `ORDER BY`, non-sargable checks, and full-table aggregate refusals; complex subqueries, window functions, and multi-CTE tuning require a real model through `OpenLLMProvider`.
 - **Single-approver static bearer token**: Suitable for a single-tenant lab/demo; production should use OIDC/JWT with role-based approver identities and multi-party approval for high-risk tables.
 - **`CREATE INDEX` locking**: `sandbox_ddl` executes `CREATE INDEX IF NOT EXISTS ...` inside autocommit; in production OLTP systems you would use `CREATE INDEX CONCURRENTLY` to avoid write locks.

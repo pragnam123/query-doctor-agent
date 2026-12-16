@@ -1,6 +1,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -133,6 +134,7 @@ def run_single_eval(
     return {
         "total_cases": n,
         "scores": {
+            "no_answer_errors": sum(1 for r in results if r["error"]),
             "diagnosis_correct": diagnosis_correct,
             "diagnosis_accuracy": f"{diagnosis_correct}/{n} ({diagnosis_correct / max(n, 1) * 100:.1f}%)",
             "columns_correct": columns_correct,
@@ -158,6 +160,7 @@ def main() -> None:
     args = parser.parse_args()
 
     configure_json_logging("WARNING")
+    os.environ["LLM_FALLBACK_MODELS"] = ""  # a score must belong to one model
     evals_dir = Path(__file__).resolve().parent
     cases_path = Path(args.cases)
     if not cases_path.is_absolute():

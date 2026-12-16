@@ -1,0 +1,174 @@
+{
+  "date_utc": "2026-12-16T17:31:16.981858+00:00",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "repeat": 1,
+  "total_repeats": 1,
+  "cases_file": "diag.json",
+  "total_cases": 7,
+  "scores": {
+    "diagnosis_correct": 7,
+    "diagnosis_accuracy": "7/7 (100.0%)",
+    "columns_correct": 4,
+    "index_cases_total": 4,
+    "index_columns_accuracy": "4/4 (100.0%)",
+    "refusal_correct": 3,
+    "refusal_cases_total": 3,
+    "refusal_accuracy": "3/3 (100.0%)",
+    "avg_latency_ms": 55536.02,
+    "avg_tokens": 9477.9,
+    "avg_steps": 9.57
+  },
+  "cases": [
+    {
+      "id": "case_13_no_index_primary_key",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "NO_INDEX_NEEDED",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": true,
+      "columns_ok": null,
+      "refusal_ok": true,
+      "latency_ms": 34166.03,
+      "steps_used": 7,
+      "total_tokens": 5794,
+      "run_id": "6efc5cad-10ab-4f9f-8541-6b4dffa9ac21",
+      "diagnosis": "The query already uses the primary key index (orders_pkey) for an Index Scan, returning 1 row in 0.047 ms. No additional index is required.",
+      "error": null
+    },
+    {
+      "id": "case_14_no_index_non_sargable_lower",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "NO_INDEX_NEEDED",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": true,
+      "columns_ok": null,
+      "refusal_ok": true,
+      "latency_ms": 69484.9,
+      "steps_used": 9,
+      "total_tokens": 8742,
+      "run_id": "85962f7e-2d97-411a-ae20-d68cc7e6646d",
+      "diagnosis": "The query uses a non-sargable predicate `LOWER(email) = 'customer.1@example.com'` which prevents PostgreSQL from using a regular B-tree index on the email column. The EXPLAIN ANALYZE shows a Seq Scan filtering 9,999 rows to return 1 row.",
+      "error": null
+    },
+    {
+      "id": "case_15_no_index_full_aggregate",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "NO_INDEX_NEEDED",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": true,
+      "columns_ok": null,
+      "refusal_ok": true,
+      "latency_ms": 66843.99,
+      "steps_used": 7,
+      "total_tokens": 6279,
+      "run_id": "1f38c4b7-8208-42c2-bd91-e4ec63579698",
+      "diagnosis": "The query performs a full table aggregation (COUNT and SUM) with no WHERE clause, requiring a sequential scan of all 100,000 rows. This is the optimal plan since every row must be read.",
+      "error": null
+    },
+    {
+      "id": "case_06_order_items_order_fk",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "order_id"
+      ],
+      "actual_columns": [
+        "order_id"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 70995.54,
+      "steps_used": 11,
+      "total_tokens": 11168,
+      "run_id": "63e9e178-239c-4c18-ab60-64f0c5ab25c8",
+      "diagnosis": "The query performs a sequential scan on 200,000 rows to find only 2 matching rows (0.001% selectivity), reading 2136 blocks in 8.4ms. No index exists on order_id, only the primary key on id.",
+      "error": null
+    },
+    {
+      "id": "case_07_order_items_sku",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "product_sku"
+      ],
+      "actual_columns": [
+        "product_sku"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 45225.43,
+      "steps_used": 11,
+      "total_tokens": 11226,
+      "run_id": "984ae09f-69f6-48e1-bcc6-32911a99ae69",
+      "diagnosis": "The query performs a sequential scan on order_items (200k rows) and filters out 114,157 rows to return only 25, indicating high selectivity (~0.0125%). An equality filter on product_sku with LIMIT 25 is an ideal candidate for a B-tree index.",
+      "error": null
+    },
+    {
+      "id": "case_08_order_items_category_created",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "category",
+        "created_at"
+      ],
+      "actual_columns": [
+        "category",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 61717.08,
+      "steps_used": 11,
+      "total_tokens": 11931,
+      "run_id": "620f2aee-d48a-4962-8802-d406382d3c40",
+      "diagnosis": "The query performs a sequential scan on 200k rows, filters to ~16.5k rows (8.3% selectivity), then sorts them to return only 20 rows. The Sort node consumes 15.5ms of the 20.6ms total execution time.",
+      "error": null
+    },
+    {
+      "id": "case_09_customers_email",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "customers",
+      "actual_table": "customers",
+      "expected_columns": [
+        "email"
+      ],
+      "actual_columns": [
+        "email"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 40319.2,
+      "steps_used": 11,
+      "total_tokens": 11205,
+      "run_id": "9f2b5182-551b-4259-b2e8-3db0317c9c68",
+      "diagnosis": "The query performs a sequential scan on the 10,000-row customers table, removing 9,999 rows to find a single match on email. No index exists on the email column, so PostgreSQL cannot use an index scan for this highly selective equality predicate.",
+      "error": null
+    }
+  ]
+}

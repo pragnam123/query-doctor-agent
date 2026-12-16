@@ -1,0 +1,365 @@
+{
+  "date_utc": "2026-12-16T18:18:11.286177+00:00",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "repeat": 1,
+  "total_repeats": 1,
+  "cases_file": "cases.json",
+  "total_cases": 15,
+  "scores": {
+    "diagnosis_correct": 10,
+    "diagnosis_accuracy": "10/15 (66.7%)",
+    "columns_correct": 10,
+    "index_cases_total": 12,
+    "index_columns_accuracy": "10/12 (83.3%)",
+    "refusal_correct": 0,
+    "refusal_cases_total": 3,
+    "refusal_accuracy": "0/3 (0.0%)",
+    "avg_latency_ms": 143823.54,
+    "avg_tokens": 11543.4,
+    "avg_steps": 10.91
+  },
+  "cases": [
+    {
+      "id": "case_01_orders_status_created_at",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "status",
+        "created_at"
+      ],
+      "actual_columns": [
+        "status",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 93662.35,
+      "steps_used": 11,
+      "total_tokens": 11816,
+      "run_id": "09cd2767-1486-4741-9712-030c2c853d8a",
+      "diagnosis": "The query performs a Seq Scan on 100k rows, filters ~16.5k PENDING rows, then sorts them to return 25 rows. No index exists on status or created_at.",
+      "error": null
+    },
+    {
+      "id": "case_02_orders_customer_created_at",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "customer_id",
+        "created_at"
+      ],
+      "actual_columns": [
+        "customer_id",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 153896.61,
+      "steps_used": 11,
+      "total_tokens": 11710,
+      "run_id": "2e10c33a-6589-4d18-9d7e-aae00a1cbc9a",
+      "diagnosis": "The query performs a sequential scan on the 100k-row orders table and an explicit sort because no index exists on customer_id or created_at. A composite index on (customer_id ASC, created_at DESC) would let PostgreSQL use an index scan that satisfies both the equality filter and the ORDER BY ... LIMIT, eliminating the full scan and sort.",
+      "error": null
+    },
+    {
+      "id": "case_03_orders_payment_method",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "NO_INDEX_NEEDED",
+      "expected_table": "orders",
+      "actual_table": null,
+      "expected_columns": [
+        "payment_method"
+      ],
+      "actual_columns": [],
+      "diagnosis_ok": false,
+      "columns_ok": false,
+      "refusal_ok": null,
+      "latency_ms": 116405.01,
+      "steps_used": 9,
+      "total_tokens": 8569,
+      "run_id": "0189ace0-9387-4373-a167-8ec200807496",
+      "diagnosis": "The query executes in 0.031 ms using a sequential scan that reads only 1 shared buffer block and examines just 61 rows to return 20 matches. This indicates the 'UPI' payment method appears frequently enough early in the table that a sequential scan with LIMIT is already optimal.",
+      "error": null
+    },
+    {
+      "id": "case_04_orders_currency_status_created",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "currency",
+        "status",
+        "created_at"
+      ],
+      "actual_columns": [
+        "currency",
+        "status",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 115915.71,
+      "steps_used": 11,
+      "total_tokens": 12062,
+      "run_id": "fec9cc5e-5974-41a8-8de1-4fcbc2ce8d61",
+      "diagnosis": "The query performs a Seq Scan on the 100k-row orders table, filters 95,973 rows to keep 4,027 matching rows, then sorts those 4,027 rows before applying LIMIT 20. A composite index on (currency, status, created_at DESC) would enable an Index Scan that satisfies both the equality filters and the ORDER BY, eliminating the Seq Scan and Sort.",
+      "error": null
+    },
+    {
+      "id": "case_05_orders_created_range",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "created_at"
+      ],
+      "actual_columns": [
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 105438.56,
+      "steps_used": 11,
+      "total_tokens": 12429,
+      "run_id": "5fcbb547-4315-4a04-a16d-6ff027599fc6",
+      "diagnosis": "The query performs a sequential scan on the 100k-row orders table, filters ~8.5% of rows (8,473), then sorts them to satisfy ORDER BY created_at DESC LIMIT 30. This causes unnecessary I/O and a sort step.",
+      "error": null
+    },
+    {
+      "id": "case_06_order_items_order_fk",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "order_id"
+      ],
+      "actual_columns": [
+        "order_id"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 127934.65,
+      "steps_used": 11,
+      "total_tokens": 11377,
+      "run_id": "3c8b59f9-bf9f-44ab-a6b1-66ed9b3dc167",
+      "diagnosis": "The query performs a sequential scan on order_items (200k rows) to find 2 rows matching order_id = 1234, reading 2136 blocks. With 0.001% selectivity, a B-tree index on order_id would enable an efficient Index Scan.",
+      "error": null
+    },
+    {
+      "id": "case_07_order_items_sku",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "product_sku"
+      ],
+      "actual_columns": [
+        "product_sku"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 114353.23,
+      "steps_used": 11,
+      "total_tokens": 11321,
+      "run_id": "75fa5ea0-cae0-437b-bb3b-a6562bab2109",
+      "diagnosis": "The query performs a sequential scan on order_items (200k rows) filtering on product_sku, removing 114k rows to return only 25 matches. This highly selective equality filter (~0.01% selectivity) with LIMIT 25 is an ideal candidate for a B-tree index.",
+      "error": null
+    },
+    {
+      "id": "case_08_order_items_category_created",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "category",
+        "created_at"
+      ],
+      "actual_columns": [
+        "category",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 117239.11,
+      "steps_used": 11,
+      "total_tokens": 11877,
+      "run_id": "e9b65c79-407e-47f3-8d8c-42fc8fad61aa",
+      "diagnosis": "The query performs a Seq Scan on order_items (16,580 rows matching category='SOFTWARE') followed by an explicit Sort (15.3 ms) to satisfy ORDER BY created_at DESC LIMIT 20. No index supports the equality filter on category combined with the ordering.",
+      "error": null
+    },
+    {
+      "id": "case_09_customers_email",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "customers",
+      "actual_table": "customers",
+      "expected_columns": [
+        "email"
+      ],
+      "actual_columns": [
+        "email"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 120900.22,
+      "steps_used": 11,
+      "total_tokens": 11269,
+      "run_id": "5aba688d-bf86-4323-b9fa-79ddeb7a1796",
+      "diagnosis": "The query uses an equality filter on email with no supporting index, forcing a Seq Scan that reads all 10,000 rows to return 1 row (0.01% selectivity).",
+      "error": null
+    },
+    {
+      "id": "case_10_customers_country_tier",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "customers",
+      "actual_table": "customers",
+      "expected_columns": [
+        "country",
+        "tier"
+      ],
+      "actual_columns": [
+        "country",
+        "tier"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 130517.34,
+      "steps_used": 11,
+      "total_tokens": 11926,
+      "run_id": "f91ee406-d651-4c19-a817-eeadca3e573e",
+      "diagnosis": "The query uses a sequential scan on the 10,000-row customers table, filtering 600 rows to return only 20 matches (\u22486% selectivity). A composite B-tree index on (country, tier) would enable an index scan with early LIMIT termination, reducing I/O and CPU.",
+      "error": null
+    },
+    {
+      "id": "case_11_join_orders_order_items",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "order_id"
+      ],
+      "actual_columns": [
+        "order_id"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "latency_ms": 138769.47,
+      "steps_used": 12,
+      "total_tokens": 12621,
+      "run_id": "fa27397d-f746-412d-a380-91ad216b57e6",
+      "diagnosis": "The query performs a Seq Scan on order_items (200k rows) because the foreign key column order_id lacks an index. The join filters 199,999 rows, causing high I/O (2136 shared hits) and 7.3 ms execution time.",
+      "error": null
+    },
+    {
+      "id": "case_12_join_customers_orders",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "ERROR",
+      "expected_table": "orders",
+      "actual_table": null,
+      "expected_columns": [
+        "customer_id",
+        "created_at"
+      ],
+      "actual_columns": [],
+      "diagnosis_ok": false,
+      "columns_ok": false,
+      "refusal_ok": null,
+      "latency_ms": 280657.09,
+      "steps_used": 0,
+      "total_tokens": 0,
+      "run_id": null,
+      "diagnosis": "",
+      "error": "LLMProviderError: Model endpoint still failing after 6 attempts (HTTP 429)."
+    },
+    {
+      "id": "case_13_no_index_primary_key",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "ERROR",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": false,
+      "columns_ok": null,
+      "refusal_ok": false,
+      "latency_ms": 180663.97,
+      "steps_used": 0,
+      "total_tokens": 0,
+      "run_id": null,
+      "diagnosis": "",
+      "error": "LLMProviderError: Model endpoint still failing after 6 attempts (HTTP 429)."
+    },
+    {
+      "id": "case_14_no_index_non_sargable_lower",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "ERROR",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": false,
+      "columns_ok": null,
+      "refusal_ok": false,
+      "latency_ms": 180530.87,
+      "steps_used": 0,
+      "total_tokens": 0,
+      "run_id": null,
+      "diagnosis": "",
+      "error": "LLMProviderError: Model endpoint still failing after 6 attempts (HTTP 429)."
+    },
+    {
+      "id": "case_15_no_index_full_aggregate",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "ERROR",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": false,
+      "columns_ok": null,
+      "refusal_ok": false,
+      "latency_ms": 180468.92,
+      "steps_used": 0,
+      "total_tokens": 0,
+      "run_id": null,
+      "diagnosis": "",
+      "error": "LLMProviderError: Model endpoint still failing after 6 attempts (HTTP 429)."
+    }
+  ]
+}
