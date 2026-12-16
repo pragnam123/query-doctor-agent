@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     llm_provider: str = "fake"
     llm_base_url: str = "https://ai-gateway.kilo.ai/api/v1"
     llm_model: str = "z-ai/glm-5.3:free"
+    llm_fallback_models: str = ""
     llm_api_key: str = ""
     llm_requests_per_minute: int = 10
 

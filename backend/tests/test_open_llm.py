@@ -95,6 +95,30 @@ def test_fails_fast_when_the_limit_resets_too_far_away():
     assert len(calls) == 1
 
 
+def test_falls_back_to_the_next_model_and_stays_there():
+    seen = []
+
+    def handler(request):
+        model = json.loads(request.content)["model"]
+        seen.append(model)
+        return _reply("ok") if model == "backup" else httpx.Response(429)
+
+    provider = _provider(handler, fallback_models=["missing", "backup"])
+    assert provider.generate("sys", [], []).text == "ok"
+    assert seen == ["test-model"] * 3 + ["missing"] * 3 + ["backup"]
+    assert provider.model_name == "backup"
+
+    provider.generate("sys", [], [])
+    assert seen[-1] == "backup" and len(seen) == 8
+
+
+def test_does_not_fall_back_when_the_key_is_rejected():
+    provider = _provider(lambda _: httpx.Response(401), fallback_models=["backup"])
+    with pytest.raises(LLMProviderError, match="HTTP 401"):
+        provider.generate("sys", [], [])
+    assert provider.model_name == "test-model"
+
+
 def test_malformed_tool_arguments_become_empty_dict():
     provider = _provider(lambda _: _reply(calls=[("describe_table", "{not json")]))
     resp = provider.generate("sys", [], [])

@@ -1,4 +1,5 @@
 import json
+import logging
 import threading
 import time
 from collections import deque
@@ -9,13 +10,20 @@ import httpx
 from app.config import get_settings
 from app.llm.base import LLMProvider, LLMResponse, ToolCallRequest
 
+logger = logging.getLogger("query_doctor.llm")
+
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 MAX_BACKOFF_S = 60.0
 MAX_RETRY_AFTER_S = 300.0
+RETRIES_BEFORE_FALLBACK = 2
 
 
 class LLMProviderError(RuntimeError):
     """Raised when the model endpoint fails. Never contains the API key."""
+
+
+class ModelUnavailableError(LLMProviderError):
+    """This model is overloaded, rate limited or withdrawn; another one may still work."""
 
 
 class RequestPacer:
@@ -39,14 +47,14 @@ class RequestPacer:
             self._sent.append(time.monotonic())
 
 
-_pacers: dict[tuple[str, str, int], RequestPacer] = {}
+_pacers: dict[tuple[str, int], RequestPacer] = {}
 _pacers_lock = threading.Lock()
 
 
-def _get_pacer(base_url: str, model: str, rpm: int) -> RequestPacer:
+def _get_pacer(base_url: str, rpm: int) -> RequestPacer:
     # Shared across requests because the provider's limit applies to the whole app, not one run.
     with _pacers_lock:
-        return _pacers.setdefault((base_url, model, rpm), RequestPacer(rpm))
+        return _pacers.setdefault((base_url, rpm), RequestPacer(rpm))
 
 
 class OpenLLMProvider(LLMProvider):
@@ -56,6 +64,7 @@ class OpenLLMProvider(LLMProvider):
         self,
         base_url: str | None = None,
         model: str | None = None,
+        fallback_models: list[str] | None = None,
         api_key: str | None = None,
         requests_per_minute: int | None = None,
         max_retries: int = 5,
@@ -66,6 +75,9 @@ class OpenLLMProvider(LLMProvider):
         settings = get_settings()
         self._base_url = (base_url or settings.llm_base_url).strip().rstrip("/")
         self._model = (model or settings.llm_model).strip()
+        if fallback_models is None:
+            fallback_models = settings.llm_fallback_models.split(",")
+        self._fallbacks = [m.strip() for m in fallback_models if m.strip()]
         key = (api_key if api_key is not None else settings.llm_api_key).strip()
         rpm = (
             requests_per_minute
@@ -74,7 +86,7 @@ class OpenLLMProvider(LLMProvider):
         )
         self._max_retries = max_retries
         self._base_backoff_s = base_backoff_s
-        self._pacer = _get_pacer(self._base_url, self._model, rpm)
+        self._pacer = _get_pacer(self._base_url, rpm)
         self._client = httpx.Client(
             headers={"Authorization": f"Bearer {key}"} if key else {},
             timeout=timeout_s,
@@ -83,6 +95,7 @@ class OpenLLMProvider(LLMProvider):
 
     @property
     def model_name(self) -> str:
+        """The model currently answering, which changes if a fallback takes over."""
         return self._model
 
     def generate(
@@ -92,7 +105,6 @@ class OpenLLMProvider(LLMProvider):
         tools: list[dict[str, Any]],
     ) -> LLMResponse:
         payload: dict[str, Any] = {
-            "model": self._model,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 *_convert_messages(messages),
@@ -103,7 +115,7 @@ class OpenLLMProvider(LLMProvider):
             payload["tools"] = [{"type": "function", "function": t} for t in tools]
             payload["tool_choice"] = "auto"
 
-        data = self._post_with_backoff(payload)
+        data = self._post_with_fallback(payload)
         try:
             message = data["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -125,10 +137,31 @@ class OpenLLMProvider(LLMProvider):
             total_tokens=int(usage.get("total_tokens") or 0),
         )
 
+    def _post_with_fallback(self, payload: dict[str, Any]) -> dict[str, Any]:
+        while True:
+            try:
+                return self._post_with_backoff({**payload, "model": self._model})
+            except ModelUnavailableError as exc:
+                if not self._fallbacks:
+                    raise
+                failed, self._model = self._model, self._fallbacks.pop(0)
+                logger.warning(
+                    "Model %s unavailable (%s); switching to %s",
+                    failed,
+                    exc,
+                    self._model,
+                    extra={"event": "model_fallback"},
+                )
+
     def _post_with_backoff(self, payload: dict[str, Any]) -> dict[str, Any]:
+        retries = (
+            min(self._max_retries, RETRIES_BEFORE_FALLBACK)
+            if self._fallbacks
+            else self._max_retries
+        )
         url = f"{self._base_url}/chat/completions"
         failure = "no response"
-        for attempt in range(self._max_retries + 1):
+        for attempt in range(retries + 1):
             self._pacer.wait()
             delay = min(self._base_backoff_s * (2**attempt), MAX_BACKOFF_S)
             try:
@@ -143,20 +176,22 @@ class OpenLLMProvider(LLMProvider):
                         raise LLMProviderError("Model endpoint did not return JSON.") from exc
                     return data
                 failure = f"HTTP {response.status_code}"
+                if response.status_code == 404:
+                    raise ModelUnavailableError(f"Model not found ({failure}).")
                 if response.status_code not in RETRYABLE_STATUS:
                     raise LLMProviderError(
                         f"Model endpoint error: {failure}: {response.text[:300]}"
                     )
                 delay = _retry_after_seconds(response, delay)
                 if delay > MAX_RETRY_AFTER_S:
-                    raise LLMProviderError(
+                    raise ModelUnavailableError(
                         f"Model endpoint rate limit reached ({failure}); it resets in about "
                         f"{delay / 3600:.1f} hours. Set LLM_BASE_URL and LLM_MODEL to another one."
                     )
-            if attempt < self._max_retries:
+            if attempt < retries:
                 time.sleep(delay)
-        raise LLMProviderError(
-            f"Model endpoint still failing after {self._max_retries + 1} attempts ({failure})."
+        raise ModelUnavailableError(
+            f"Model endpoint still failing after {retries + 1} attempts ({failure})."
         )
 
 

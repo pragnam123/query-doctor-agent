@@ -314,6 +314,7 @@ def run_investigation(sql_text: str, llm: LLMProvider | None = None) -> dict[str
                     completion_tokens=total_completion,
                     total_tokens=total_tokens,
                     duration_ms=total_ms,
+                    model_name=provider.model_name,
                 )
                 AGENT_RUN_DURATION.labels(status=final_status).observe(elapsed_s)
                 run_span.set_attribute("status", final_status)
@@ -340,6 +341,7 @@ def run_investigation(sql_text: str, llm: LLMProvider | None = None) -> dict[str
                     completion_tokens=total_completion,
                     total_tokens=total_tokens,
                     duration_ms=total_ms,
+                    model_name=provider.model_name,
                     error_message=str(exc),
                 )
                 AGENT_RUN_DURATION.labels(status="FAILED").observe(elapsed_s)
@@ -517,6 +519,7 @@ def _finalize_run(
     completion_tokens: int,
     total_tokens: int,
     duration_ms: float,
+    model_name: str,
     error_message: str | None = None,
 ) -> None:
     session = get_app_session()
@@ -530,6 +533,7 @@ def _finalize_run(
             run.completion_tokens = completion_tokens
             run.total_tokens = total_tokens
             run.duration_ms = duration_ms
+            run.model_name = model_name
             run.error_message = error_message
             run.finished_at = utc_now()
             session.add(

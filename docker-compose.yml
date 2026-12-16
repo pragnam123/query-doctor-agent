@@ -67,6 +67,7 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-open}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://ai-gateway.kilo.ai/api/v1}
       LLM_MODEL: ${LLM_MODEL:-z-ai/glm-5.3:free}
+      LLM_FALLBACK_MODELS: ${LLM_FALLBACK_MODELS-nvidia/nemotron-3-ultra-550b-a55b:free,kilo-auto/free}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_REQUESTS_PER_MINUTE: ${LLM_REQUESTS_PER_MINUTE:-10}
       APPROVER_TOKEN: ${APPROVER_TOKEN:-dev-approver-token-change-me}
