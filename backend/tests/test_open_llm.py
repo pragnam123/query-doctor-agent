@@ -4,7 +4,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.agent.runner import build_llm_provider, run_investigation
+from app.agent.runner import _parse_final_text, build_llm_provider, run_investigation
 from app.llm import open_llm
 from app.llm.open_llm import LLMProviderError, OpenLLMProvider, RequestPacer
 from app.main import app
@@ -172,3 +172,13 @@ def test_model_failure_returns_readable_502(monkeypatch):
     resp = TestClient(app).post("/api/runs", json={"sql": "SELECT id FROM orders LIMIT 5"})
     assert resp.status_code == 502
     assert "HTTP 401" in resp.json()["detail"]
+
+
+def test_nested_evidence_is_flattened_to_readable_text():
+    reply = {
+        "decision": "PROPOSED",
+        "diagnosis": "Seq Scan",
+        "evidence_summary": {"execution_time_ms": 12.7, "cited_notes": ["a.md", "b.md"]},
+    }
+    parsed = _parse_final_text(json.dumps(reply))
+    assert parsed["evidence_summary"] == "execution time ms: 12.7; cited notes: a.md, b.md"

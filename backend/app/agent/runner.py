@@ -45,7 +45,8 @@ Security rules:
   wildcard LIKE), or reads most of the table without LIMIT/selective filter, do NOT call
   propose_index. Respond clearly that no index is needed or there is not enough evidence.
 - Keep your final reply as a concise JSON object with keys: decision ("PROPOSED" |
-  "NO_INDEX_NEEDED" | "NOT_ENOUGH_EVIDENCE"), diagnosis, evidence_summary."""
+  "NO_INDEX_NEEDED" | "NOT_ENOUGH_EVIDENCE"), diagnosis, evidence_summary. The last two are
+  plain-text strings of one to three sentences, never nested JSON."""
 
 TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
@@ -417,6 +418,15 @@ def _compact_for_storage(tool_name: str, out: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _as_text(value: Any) -> str:
+    """Models sometimes nest JSON where a sentence was asked for; keep it readable."""
+    if isinstance(value, dict):
+        return "; ".join(f"{k.replace('_', ' ')}: {_as_text(v)}" for k, v in value.items())
+    if isinstance(value, list):
+        return ", ".join(_as_text(v) for v in value)
+    return str(value)
+
+
 def _parse_final_text(text: str) -> dict[str, str]:
     stripped = text.strip()
     if stripped.startswith("```"):
@@ -427,8 +437,8 @@ def _parse_final_text(text: str) -> dict[str, str]:
         if isinstance(data, dict):
             return {
                 "decision": str(data.get("decision", "NO_INDEX_NEEDED")),
-                "diagnosis": str(data.get("diagnosis", stripped)),
-                "evidence_summary": str(data.get("evidence_summary", "")),
+                "diagnosis": _as_text(data.get("diagnosis", stripped)),
+                "evidence_summary": _as_text(data.get("evidence_summary", "")),
             }
     except json.JSONDecodeError:
         pass

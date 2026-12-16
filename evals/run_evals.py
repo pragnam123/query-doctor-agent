@@ -189,6 +189,10 @@ def main() -> None:
         out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
         run_reports.append({"file": out_path.name, "scores": report["scores"]})
 
+        for c in single["cases"]:
+            detail = c["error"] or f"{c['actual_table']} {c['actual_columns']}"
+            print(f"{c['id']}: {c['actual_decision']} {detail}", flush=True)
+
     print(json.dumps({"model": provider.model_name, "runs": run_reports}, indent=2))
 
 
