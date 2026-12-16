@@ -1,0 +1,42 @@
+[
+  {
+    "id": "holdout_01_orders_currency_created",
+    "category": "index_needed",
+    "sql": "SELECT id, status, total_cents FROM orders WHERE currency = 'GBP' ORDER BY created_at DESC LIMIT 20",
+    "expected_decision": "PROPOSED",
+    "expected_table": "orders",
+    "expected_columns": ["currency", "created_at"]
+  },
+  {
+    "id": "holdout_02_order_items_sku_created",
+    "category": "index_needed",
+    "sql": "SELECT id, order_id, quantity FROM order_items WHERE product_sku = 'SKU-00100' ORDER BY created_at DESC LIMIT 15",
+    "expected_decision": "PROPOSED",
+    "expected_table": "order_items",
+    "expected_columns": ["product_sku", "created_at"]
+  },
+  {
+    "id": "holdout_03_customers_tier_created",
+    "category": "index_needed",
+    "sql": "SELECT id, full_name, country FROM customers WHERE tier = 'PRO' ORDER BY created_at DESC LIMIT 25",
+    "expected_decision": "PROPOSED",
+    "expected_table": "customers",
+    "expected_columns": ["tier", "created_at"]
+  },
+  {
+    "id": "holdout_04_orders_customer_status",
+    "category": "index_needed",
+    "sql": "SELECT id, total_cents, created_at FROM orders WHERE customer_id = 101 AND status = 'COMPLETED' LIMIT 20",
+    "expected_decision": "PROPOSED",
+    "expected_table": "orders",
+    "expected_columns": ["customer_id", "status"]
+  },
+  {
+    "id": "holdout_05_no_index_leading_wildcard_like",
+    "category": "no_index_needed",
+    "sql": "SELECT id, order_id, product_sku FROM order_items WHERE product_sku LIKE '%042%' LIMIT 20",
+    "expected_decision": "NO_INDEX_NEEDED",
+    "expected_table": null,
+    "expected_columns": []
+  }
+]

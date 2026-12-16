@@ -1,0 +1,99 @@
+services:
+  postgres-app:
+    image: postgres:16-alpine
+    container_name: qda-postgres-app
+    environment:
+      POSTGRES_DB: app_db
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: app_pass
+    ports:
+      - "5434:5432"
+    volumes:
+      - app_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app_user -d app_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-sandbox:
+    image: postgres:16-alpine
+    container_name: qda-postgres-sandbox
+    environment:
+      POSTGRES_DB: sandbox_db
+      POSTGRES_USER: sandbox_admin
+      POSTGRES_PASSWORD: sandbox_admin_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - sandbox_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sandbox_admin -d sandbox_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    container_name: qda-jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: qda-prometheus
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+
+  backend:
+    build: ./backend
+    container_name: qda-backend
+    depends_on:
+      postgres-app:
+        condition: service_healthy
+      postgres-sandbox:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-open}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://oai.endpoints.kepler.ai.cloud.ovh.net/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-oss-120b}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_REQUESTS_PER_MINUTE: ${LLM_REQUESTS_PER_MINUTE:-2}
+      APPROVER_TOKEN: ${APPROVER_TOKEN:-dev-approver-token-change-me}
+      APP_DB_URL: postgresql+psycopg://app_user:app_pass@postgres-app:5432/app_db
+      SANDBOX_ADMIN_DB_URL: postgresql+psycopg://sandbox_admin:sandbox_admin_pass@postgres-sandbox:5432/sandbox_db
+      SANDBOX_RO_DB_URL: postgresql+psycopg://sandbox_ro:sandbox_ro_pass@postgres-sandbox:5432/sandbox_db
+      SANDBOX_DDL_DB_URL: postgresql+psycopg://sandbox_ddl:sandbox_ddl_pass@postgres-sandbox:5432/sandbox_db
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health | grep -q ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  frontend:
+    build: ./frontend
+    container_name: qda-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+
+volumes:
+  app_pgdata:
+  sandbox_pgdata:

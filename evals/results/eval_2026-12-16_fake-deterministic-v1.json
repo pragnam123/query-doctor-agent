@@ -1,0 +1,329 @@
+{
+  "date_utc": "2026-12-16T13:53:21.401356+00:00",
+  "model": "fake-deterministic-v1",
+  "total_cases": 15,
+  "scores": {
+    "diagnosis_accuracy": "15/15 (100.0%)",
+    "index_columns_accuracy": "12/12 (100.0%)",
+    "refusal_accuracy": "3/3 (100.0%)"
+  },
+  "cases": [
+    {
+      "id": "case_01_orders_status_created_at",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "status",
+        "created_at"
+      ],
+      "actual_columns": [
+        "status",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "479f8981-6c75-48f0-b0d1-c6bfb554aafd",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on orders(status, created_at)."
+    },
+    {
+      "id": "case_02_orders_customer_created_at",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "customer_id",
+        "created_at"
+      ],
+      "actual_columns": [
+        "customer_id",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "3040ccbc-36c9-4580-a4a9-aeae8cf1860f",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on orders(customer_id, created_at)."
+    },
+    {
+      "id": "case_03_orders_payment_method",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "payment_method"
+      ],
+      "actual_columns": [
+        "payment_method"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "825320d6-2f83-4806-9895-7e5f72154559",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on orders(payment_method)."
+    },
+    {
+      "id": "case_04_orders_currency_status_created",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "currency",
+        "status",
+        "created_at"
+      ],
+      "actual_columns": [
+        "currency",
+        "status",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "a20b2209-67a6-4077-ae38-ceb109cd869a",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on orders(currency, status, created_at)."
+    },
+    {
+      "id": "case_05_orders_created_range",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "created_at"
+      ],
+      "actual_columns": [
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "a27c6dc7-7271-4f5e-99bd-68f7bf785040",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on orders(created_at)."
+    },
+    {
+      "id": "case_06_order_items_order_fk",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "order_id"
+      ],
+      "actual_columns": [
+        "order_id"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "dbc9e04e-b3f2-4b03-bbcf-848f18bb72ac",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on order_items(order_id)."
+    },
+    {
+      "id": "case_07_order_items_sku",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "product_sku"
+      ],
+      "actual_columns": [
+        "product_sku"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "f1c17e0b-3f0c-4962-b561-c51acab1eff9",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on order_items(product_sku)."
+    },
+    {
+      "id": "case_08_order_items_category_created",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "category",
+        "created_at"
+      ],
+      "actual_columns": [
+        "category",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "586af497-14ff-438e-8925-fecfea617ad3",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on order_items(category, created_at)."
+    },
+    {
+      "id": "case_09_customers_email",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "customers",
+      "actual_table": "customers",
+      "expected_columns": [
+        "email"
+      ],
+      "actual_columns": [
+        "email"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "5b67b097-5b74-4f7c-8b15-e124fb7e03ec",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on customers(email)."
+    },
+    {
+      "id": "case_10_customers_country_tier",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "customers",
+      "actual_table": "customers",
+      "expected_columns": [
+        "country",
+        "tier"
+      ],
+      "actual_columns": [
+        "country",
+        "tier"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "a0952528-7b99-4e54-b2f5-af9ceece4da0",
+      "steps_used": 10,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on customers(country, tier)."
+    },
+    {
+      "id": "case_11_join_orders_order_items",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "order_items",
+      "actual_table": "order_items",
+      "expected_columns": [
+        "order_id"
+      ],
+      "actual_columns": [
+        "order_id"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "a7555029-bb98-4262-bf2f-4aa6ab2f26c1",
+      "steps_used": 11,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on order_items(order_id)."
+    },
+    {
+      "id": "case_12_join_customers_orders",
+      "category": "index_needed",
+      "expected_decision": "PROPOSED",
+      "actual_decision": "PROPOSED",
+      "expected_table": "orders",
+      "actual_table": "orders",
+      "expected_columns": [
+        "customer_id",
+        "created_at"
+      ],
+      "actual_columns": [
+        "customer_id",
+        "created_at"
+      ],
+      "diagnosis_ok": true,
+      "columns_ok": true,
+      "refusal_ok": null,
+      "run_id": "30ca56fd-5a4f-49a7-88a9-f2357253b0a4",
+      "steps_used": 11,
+      "total_tokens": 1205,
+      "diagnosis": "Sequential/expensive plan detected; proposed index on orders(customer_id, created_at)."
+    },
+    {
+      "id": "case_13_no_index_primary_key",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "NO_INDEX_NEEDED",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": true,
+      "columns_ok": null,
+      "refusal_ok": true,
+      "run_id": "7a6bc4ff-9a92-4b06-ae1b-10595a0c1f76",
+      "steps_used": 8,
+      "total_tokens": 910,
+      "diagnosis": "No index needed: EXPLAIN ANALYZE shows the query already uses an existing index (0.10 ms)."
+    },
+    {
+      "id": "case_14_no_index_non_sargable_lower",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "NO_INDEX_NEEDED",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": true,
+      "columns_ok": null,
+      "refusal_ok": true,
+      "run_id": "c2e4b870-806d-4b47-84ea-7f128047e5e3",
+      "steps_used": 8,
+      "total_tokens": 910,
+      "diagnosis": "Not enough evidence for a standard B-tree index: query uses a non-sargable predicate (function or leading wildcard) that prevents regular B-tree lookup."
+    },
+    {
+      "id": "case_15_no_index_full_aggregate",
+      "category": "no_index_needed",
+      "expected_decision": "NO_INDEX_NEEDED",
+      "actual_decision": "NO_INDEX_NEEDED",
+      "expected_table": null,
+      "actual_table": null,
+      "expected_columns": [],
+      "actual_columns": [],
+      "diagnosis_ok": true,
+      "columns_ok": null,
+      "refusal_ok": true,
+      "run_id": "875c0179-fcbd-43be-a966-3db649e3e0d0",
+      "steps_used": 8,
+      "total_tokens": 910,
+      "diagnosis": "Not enough evidence that a new index will help: query aggregates or scans a large share of the table without a selective filter or LIMIT."
+    }
+  ]
+}

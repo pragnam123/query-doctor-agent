@@ -1,0 +1,71 @@
+name: Live model test
+
+# Manual only: calls the real free model, which is slow and rate limited.
+on:
+  workflow_dispatch:
+    inputs:
+      run_evals:
+        description: Also run the 20-case model evaluation (about an hour)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  full-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start the full stack with its default settings
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Submit, review, approve and re-measure in a real browser
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node scripts/live_demo.mjs
+      - name: Backend logs
+        if: always()
+        run: docker compose logs backend --tail 200
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-screenshots
+          path: frontend/live-screenshots
+
+  model-evaluation:
+    if: inputs.run_evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      LLM_PROVIDER: open
+      APP_DB_URL: postgresql+psycopg://app_user:app_pass@localhost:5434/app_db
+      SANDBOX_ADMIN_DB_URL: postgresql+psycopg://sandbox_admin:sandbox_admin_pass@localhost:5433/sandbox_db
+      SANDBOX_RO_DB_URL: postgresql+psycopg://sandbox_ro:sandbox_ro_pass@localhost:5433/sandbox_db
+      SANDBOX_DDL_DB_URL: postgresql+psycopg://sandbox_ddl:sandbox_ddl_pass@localhost:5433/sandbox_db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Start both databases and seed the sandbox
+        run: |
+          docker compose up -d --wait postgres-app postgres-sandbox
+          cd backend
+          pip install -q -e .
+          python -m app.startup
+      - name: Evaluate the holdout cases
+        run: python evals/run_evals.py --cases holdout_cases.json --tag live_holdout
+      - name: Evaluate the main 15 cases
+        if: always()
+        run: python evals/run_evals.py --tag live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-eval-results
+          path: evals/results/*live*.json

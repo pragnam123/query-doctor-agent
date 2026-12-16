@@ -1,0 +1,122 @@
+[
+  {
+    "id": "case_01_orders_status_created_at",
+    "category": "index_needed",
+    "sql": "SELECT id, total_cents FROM orders WHERE status = 'PENDING' ORDER BY created_at DESC LIMIT 25",
+    "expected_decision": "PROPOSED",
+    "expected_table": "orders",
+    "expected_columns": ["status", "created_at"]
+  },
+  {
+    "id": "case_02_orders_customer_created_at",
+    "category": "index_needed",
+    "sql": "SELECT id, status, total_cents FROM orders WHERE customer_id = 42 ORDER BY created_at DESC LIMIT 20",
+    "expected_decision": "PROPOSED",
+    "expected_table": "orders",
+    "expected_columns": ["customer_id", "created_at"]
+  },
+  {
+    "id": "case_03_orders_payment_method",
+    "category": "index_needed",
+    "sql": "SELECT id, total_cents FROM orders WHERE payment_method = 'UPI' LIMIT 20",
+    "expected_decision": "PROPOSED",
+    "expected_table": "orders",
+    "expected_columns": ["payment_method"]
+  },
+  {
+    "id": "case_04_orders_currency_status_created",
+    "category": "index_needed",
+    "sql": "SELECT id, total_cents FROM orders WHERE currency = 'EUR' AND status = 'REFUNDED' ORDER BY created_at DESC LIMIT 20",
+    "expected_decision": "PROPOSED",
+    "expected_table": "orders",
+    "expected_columns": ["currency", "status", "created_at"]
+  },
+  {
+    "id": "case_05_orders_created_range",
+    "category": "index_needed",
+    "sql": "SELECT id, customer_id, total_cents FROM orders WHERE created_at >= '2026-12-01T00:00:00Z' ORDER BY created_at DESC LIMIT 30",
+    "expected_decision": "PROPOSED",
+    "expected_table": "orders",
+    "expected_columns": ["created_at"]
+  },
+  {
+    "id": "case_06_order_items_order_fk",
+    "category": "index_needed",
+    "sql": "SELECT id, product_sku, quantity FROM order_items WHERE order_id = 1234",
+    "expected_decision": "PROPOSED",
+    "expected_table": "order_items",
+    "expected_columns": ["order_id"]
+  },
+  {
+    "id": "case_07_order_items_sku",
+    "category": "index_needed",
+    "sql": "SELECT id, order_id, unit_price_cents FROM order_items WHERE product_sku = 'SKU-00042' LIMIT 25",
+    "expected_decision": "PROPOSED",
+    "expected_table": "order_items",
+    "expected_columns": ["product_sku"]
+  },
+  {
+    "id": "case_08_order_items_category_created",
+    "category": "index_needed",
+    "sql": "SELECT id, product_sku, unit_price_cents FROM order_items WHERE category = 'SOFTWARE' ORDER BY created_at DESC LIMIT 20",
+    "expected_decision": "PROPOSED",
+    "expected_table": "order_items",
+    "expected_columns": ["category", "created_at"]
+  },
+  {
+    "id": "case_09_customers_email",
+    "category": "index_needed",
+    "sql": "SELECT id, full_name, tier FROM customers WHERE email = 'customer.500@example.com'",
+    "expected_decision": "PROPOSED",
+    "expected_table": "customers",
+    "expected_columns": ["email"]
+  },
+  {
+    "id": "case_10_customers_country_tier",
+    "category": "index_needed",
+    "sql": "SELECT id, full_name, email FROM customers WHERE country = 'IN' AND tier = 'ENTERPRISE' LIMIT 20",
+    "expected_decision": "PROPOSED",
+    "expected_table": "customers",
+    "expected_columns": ["country", "tier"]
+  },
+  {
+    "id": "case_11_join_orders_order_items",
+    "category": "index_needed",
+    "sql": "SELECT o.id, i.product_sku, i.quantity FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.id = 42",
+    "expected_decision": "PROPOSED",
+    "expected_table": "order_items",
+    "expected_columns": ["order_id"]
+  },
+  {
+    "id": "case_12_join_customers_orders",
+    "category": "index_needed",
+    "sql": "SELECT c.full_name, o.total_cents FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.id = 15 ORDER BY o.created_at DESC LIMIT 20",
+    "expected_decision": "PROPOSED",
+    "expected_table": "orders",
+    "expected_columns": ["customer_id", "created_at"]
+  },
+  {
+    "id": "case_13_no_index_primary_key",
+    "category": "no_index_needed",
+    "sql": "SELECT id, status, total_cents FROM orders WHERE id = 42",
+    "expected_decision": "NO_INDEX_NEEDED",
+    "expected_table": null,
+    "expected_columns": []
+  },
+  {
+    "id": "case_14_no_index_non_sargable_lower",
+    "category": "no_index_needed",
+    "sql": "SELECT id, full_name, email FROM customers WHERE LOWER(email) = 'customer.1@example.com'",
+    "expected_decision": "NO_INDEX_NEEDED",
+    "expected_table": null,
+    "expected_columns": []
+  },
+  {
+    "id": "case_15_no_index_full_aggregate",
+    "category": "no_index_needed",
+    "sql": "SELECT COUNT(*), SUM(total_cents) FROM orders",
+    "expected_decision": "NO_INDEX_NEEDED",
+    "expected_table": null,
+    "expected_columns": []
+  }
+]
