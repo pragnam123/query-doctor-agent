@@ -48,6 +48,7 @@ jobs:
         model: ['z-ai/glm-5.3:free', 'nvidia/nemotron-3-ultra-550b-a55b:free']
     env:
       LLM_MODEL: ${{ matrix.model }}
+      LLM_REQUESTS_PER_MINUTE: 3  # stays under the free limit of 200 requests an hour
       LLM_PROVIDER: open
       APP_DB_URL: postgresql+psycopg://app_user:app_pass@localhost:5434/app_db
       SANDBOX_ADMIN_DB_URL: postgresql+psycopg://sandbox_admin:sandbox_admin_pass@localhost:5433/sandbox_db
