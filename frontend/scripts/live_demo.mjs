@@ -30,7 +30,7 @@ try {
   console.log(await page.locator('section[aria-labelledby="before-after-heading"]').innerText());
 
   await page.getByRole('button', { name: 'Run History' }).click();
-  await page.getByText('gpt-oss').first().waitFor({ timeout: 10000 }).catch(() => {});
+  await page.getByText(':free').first().waitFor({ timeout: 10000 }).catch(() => {});
   await shot('04_run_history');
 } catch (err) {
   await shot('99_failure');

@@ -13,10 +13,10 @@ class Settings(BaseSettings):
     )
 
     llm_provider: str = "fake"
-    llm_base_url: str = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
-    llm_model: str = "gpt-oss-120b"
+    llm_base_url: str = "https://ai-gateway.kilo.ai/api/v1"
+    llm_model: str = "z-ai/glm-5.3:free"
     llm_api_key: str = ""
-    llm_requests_per_minute: int = 2
+    llm_requests_per_minute: int = 10
 
     approver_token: str = "dev-approver-token-change-me"
 

@@ -83,6 +83,18 @@ def test_gives_up_after_max_retries_and_does_not_retry_client_errors():
     assert calls == [401]
 
 
+def test_fails_fast_when_the_limit_resets_too_far_away():
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(429, headers={"retry-after": "1321667"})
+
+    with pytest.raises(LLMProviderError, match="resets in about 367.1 hours"):
+        _provider(handler).generate("sys", [], [])
+    assert len(calls) == 1
+
+
 def test_malformed_tool_arguments_become_empty_dict():
     provider = _provider(lambda _: _reply(calls=[("describe_table", "{not json")]))
     resp = provider.generate("sys", [], [])

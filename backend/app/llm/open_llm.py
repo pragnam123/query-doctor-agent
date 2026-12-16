@@ -11,6 +11,7 @@ from app.llm.base import LLMProvider, LLMResponse, ToolCallRequest
 
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 MAX_BACKOFF_S = 60.0
+MAX_RETRY_AFTER_S = 300.0
 
 
 class LLMProviderError(RuntimeError):
@@ -147,6 +148,11 @@ class OpenLLMProvider(LLMProvider):
                         f"Model endpoint error: {failure}: {response.text[:300]}"
                     )
                 delay = _retry_after_seconds(response, delay)
+                if delay > MAX_RETRY_AFTER_S:
+                    raise LLMProviderError(
+                        f"Model endpoint rate limit reached ({failure}); it resets in about "
+                        f"{delay / 3600:.1f} hours. Set LLM_BASE_URL and LLM_MODEL to another one."
+                    )
             if attempt < self._max_retries:
                 time.sleep(delay)
         raise LLMProviderError(
@@ -156,7 +162,7 @@ class OpenLLMProvider(LLMProvider):
 
 def _retry_after_seconds(response: httpx.Response, default: float) -> float:
     try:
-        return min(max(float(response.headers["retry-after"]), 0.0), MAX_BACKOFF_S)
+        return max(float(response.headers["retry-after"]), 0.0)
     except (KeyError, ValueError):
         return default
 

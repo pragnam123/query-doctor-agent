@@ -65,10 +65,10 @@ services:
         condition: service_started
     environment:
       LLM_PROVIDER: ${LLM_PROVIDER:-open}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://oai.endpoints.kepler.ai.cloud.ovh.net/v1}
-      LLM_MODEL: ${LLM_MODEL:-gpt-oss-120b}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://ai-gateway.kilo.ai/api/v1}
+      LLM_MODEL: ${LLM_MODEL:-z-ai/glm-5.3:free}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_REQUESTS_PER_MINUTE: ${LLM_REQUESTS_PER_MINUTE:-2}
+      LLM_REQUESTS_PER_MINUTE: ${LLM_REQUESTS_PER_MINUTE:-10}
       APPROVER_TOKEN: ${APPROVER_TOKEN:-dev-approver-token-change-me}
       APP_DB_URL: postgresql+psycopg://app_user:app_pass@postgres-app:5432/app_db
       SANDBOX_ADMIN_DB_URL: postgresql+psycopg://sandbox_admin:sandbox_admin_pass@postgres-sandbox:5432/sandbox_db

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       run_evals:
-        description: Also run the 20-case model evaluation (about an hour)
+        description: Also run the 20-case model evaluation 
         type: boolean
         default: true
 
@@ -41,8 +41,13 @@ jobs:
   model-evaluation:
     if: inputs.run_evals
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ['z-ai/glm-5.3:free', 'nvidia/nemotron-3-ultra-550b-a55b:free']
     env:
+      LLM_MODEL: ${{ matrix.model }}
       LLM_PROVIDER: open
       APP_DB_URL: postgresql+psycopg://app_user:app_pass@localhost:5434/app_db
       SANDBOX_ADMIN_DB_URL: postgresql+psycopg://sandbox_admin:sandbox_admin_pass@localhost:5433/sandbox_db
@@ -67,5 +72,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: live-eval-results
+          name: live-eval-results-${{ strategy.job-index }}
           path: evals/results/*live*.json

@@ -14,14 +14,11 @@ from app.agent.runner import build_llm_provider, run_investigation  # noqa: E402
 from app.logging_config import configure_json_logging  # noqa: E402
 
 
-def _columns_match(expected: list[str], actual: list[str]) -> bool:
-    if not expected:
-        return not actual
-    if actual == expected:
-        return True
-    return set(actual) == set(expected) and (
-        actual[-1] == expected[-1] or len(expected) == 2
-    )
+def _columns_match(expected: list[str], actual: list[str], sql: str) -> bool:
+    """Equality columns may come in any order, but a sorted column must stay last."""
+    if sorted(actual) != sorted(expected):
+        return False
+    return "ORDER BY" not in sql.upper() or actual == expected or actual[-1] == expected[-1]
 
 
 def run_single_eval(
@@ -64,7 +61,7 @@ def run_single_eval(
                 cols_ok = (
                     diag_ok
                     and actual_table == case["expected_table"]
-                    and _columns_match(case["expected_columns"], actual_cols)
+                    and _columns_match(case["expected_columns"], actual_cols, case["sql"])
                 )
                 if diag_ok and actual_table == case["expected_table"]:
                     diagnosis_correct += 1
